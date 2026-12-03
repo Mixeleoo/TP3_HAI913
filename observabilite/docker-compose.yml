@@ -1,0 +1,26 @@
+# Collector + Jaeger pour la partie B. Les services Java et le front tournent
+# sur la machine, pas dans docker.
+#   docker compose -f observabilite/docker-compose.yml up -d
+# Versions fixees (celles du sujet).
+
+services:
+  collector:
+    image: otel/opentelemetry-collector:0.162.0
+    container_name: velos-collector
+    command: ["--config=/etc/otel/config.yaml"]
+    volumes:
+      - ./otel-collector-config.yaml:/etc/otel/config.yaml:ro
+    ports:
+      - "4317:4317"   # gRPC, agents java
+      - "4318:4318"   # HTTP, navigateur
+    depends_on:
+      - jaeger
+
+  jaeger:
+    image: jaegertracing/jaeger:2.22.0
+    container_name: velos-jaeger
+    ports:
+      - "16686:16686"   # UI
+    # pas publie, tout passe par le collector
+    expose:
+      - "4317"

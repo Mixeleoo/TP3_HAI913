@@ -1,0 +1,17 @@
+== B4 dorsal : ligne de journal metier et span dans lequel elle a ete ecrite
+-- ligne (journaux/locations.log) :
+{"@timestamp":"2026-12-03T17:44:07.751932Z","log":{"level":"INFO","logger":"hai913i.tp3.locations.service.ServiceLocations"},"process":{"pid":11082,"thread":{"name":"http-nio-8080-exec-6"}},"service":{"name":"locations","version":"1.0.0","node":{}},"message":"location.ouverte","trace_id":"7d0d56ec020fc6372f58f82f0ccf8ee0","trace_flags":"03","span_id":"f4f012c69ee0760d","reference":"L-0002","station":"ST-COMEDIE","domaine":"etu.umontpellier.fr","ecs":{"version":"8.11"}}
+-- span (Jaeger, /api/traces/7d0d56ec020fc6372f58f82f0ccf8ee0) :
+TraceId=7d0d56ec020fc6372f58f82f0ccf8ee0 SpanId=f4f012c69ee0760d operation=location.ouvrir service=velos-locations duree=14.2 ms
+attributs : {"abonne.domaine": "etu.umontpellier.fr", "location.reference": "L-0002", "location.station_depart": "ST-COMEDIE", "thread.id": 38, "thread.name": "http-nio-8080-exec-6"}
+evenements : ['velo.retire']
+-- retrouvee a partir du seul identifiant :
+trace 7d0d56ec020fc6372f58f82f0ccf8ee0 : 1 ligne(s) de journaux/locations.log
+--------------------------------------------------------------------------------------------
+    8 | {"@timestamp":"2026-12-03T17:44:07.751932Z","log":{"level":"INFO","logger":"hai913i.tp3.locations.service.ServiceLocations"},"process":{"pid":11082,"thread":{"name":"http-nio-8080-exec-6"}},"service":{"name":"locations","version":"1.0.0","node":{}},"message":"location.ouverte","trace_id":"7d0d56ec020fc6372f58f82f0ccf8ee0","trace_flags":"03","span_id":"f4f012c69ee0760d","reference":"L-0002","station":"ST-COMEDIE","domaine":"etu.umontpellier.fr","ecs":{"version":"8.11"}}
+
+== B4 navigateur : lignes du journal de la console (frontal)
+{"evenement":"geste.reussi","niveau":"info","horodatage":"2026-12-03T17:45:11.345Z","geste":"voir-rapport","duree_ms":611,"trace_id":"a92a779644fa9f42d85a732b02f6f27e"}
+{"evenement":"geste.echoue","niveau":"warn","horodatage":"2026-12-03T17:45:12.864Z","geste":"louer","duree_ms":42,"categorie":"refus-du-service","statut":503,"detail":"station hors service : ST-PEYROU","trace_id":"c7e97141cdf49cde3f69c6f342fda9b3"}
+-> a92a7796... = trace geste.voir-rapport (preuves/traces/q1-rapport-depuis-le-clic.txt)
+-> c7e97141... = trace geste.louer en erreur (preuves/traces/q2-echec-station-hors-service.txt)

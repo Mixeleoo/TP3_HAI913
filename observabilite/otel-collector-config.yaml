@@ -1,0 +1,42 @@
+# Collector du TP3 : les 2 agents Java + le navigateur -> Jaeger.
+# Il faut le collector pour le navigateur car Jaeger ne gere pas le CORS.
+
+receivers:
+  otlp:
+    protocols:
+      # navigateur (OTLP/HTTP), chaque envoi fait un preflight OPTIONS
+      http:
+        endpoint: 0.0.0.0:4318
+        cors:
+          # ng serve
+          allowed_origins:
+            - http://localhost:4200
+          max_age: 7200
+      # agents java
+      grpc:
+        endpoint: 0.0.0.0:4317
+
+processors:
+  batch:
+    timeout: 1s
+
+exporters:
+  # "otlp" tout court est deprecie, c'est otlp_grpc maintenant
+  otlp_grpc/jaeger:
+    endpoint: jaeger:4317
+    tls:
+      insecure: true
+
+  # pour voir ce qui arrive (docker compose ... logs -f collector)
+  debug:
+    verbosity: basic
+
+service:
+  pipelines:
+    traces:
+      receivers: [otlp]
+      processors: [batch]
+      exporters: [otlp_grpc/jaeger, debug]
+  telemetry:
+    logs:
+      level: info

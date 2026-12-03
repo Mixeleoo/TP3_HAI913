@@ -182,6 +182,55 @@ Les valeurs attendues sont dans `resources/ATTENDU.md`.
 
 ---
 
+## 7 bis. Observabilité : traces et corrélation (partie B)
+
+Versions : agent Java OpenTelemetry 2.32.0, Collector 0.162.0, Jaeger 2.22.0 (images fixées dans `observabilite/docker-compose.yml`).
+Pour le frontend il faut Node 22.12+ ou 24, Angular 21 refuse Node 23.
+
+Lancement depuis la racine :
+
+```
+# Collector (4317 gRPC, 4318 HTTP) et Jaeger (16686)
+docker compose -f observabilite/docker-compose.yml up -d
+
+# l'agent Java, une seule fois (il est pas versionné)
+node resources/telecharger-agent.mjs
+
+# les services, l'agent est attaché tout seul s'il est à la racine
+node scripts/demarrer.mjs parc
+node scripts/demarrer.mjs locations
+
+# le frontend (service velos-frontend)
+cd frontend && npm start
+```
+
+Quand l'agent est là, `demarrer.mjs` affiche `agent OpenTelemetry attache : -Dotel.service.name=velos-...`.
+Pour lancer une JVM sans agent : `TP3_SANS_AGENT=1 node scripts/demarrer.mjs parc`.
+
+Où regarder :
+
+| Quoi | Où |
+| --- | --- |
+| traces | http://localhost:16686 (Jaeger) ou `node examples/lire-trace.mjs --service velos-frontend` |
+| journaux des services | `journaux/parc.log` et `journaux/locations.log` (JSON ECS avec `trace_id` et `span_id`) |
+| journal du navigateur | console des devtools (`geste.reussi` / `geste.echoue` avec `trace_id`) |
+| ce que reçoit le Collector | `docker compose -f observabilite/docker-compose.yml logs -f collector` |
+| relier une ligne de journal à sa trace | `node examples/relier-journal-trace.mjs --journal journaux/locations.log --trace <TraceId>` |
+
+Pour rejouer les preuves (services lancés) :
+
+```
+node scripts/montrer.mjs nominal     # une location et sa ligne de journal
+node scripts/montrer.mjs correlation # ligne de journal + span, meme TraceId et SpanId
+node scripts/montrer.mjs lent        # le rapport, où passe le temps (Q1)
+node scripts/montrer.mjs echec       # location refusée, journal et span en erreur (Q2)
+node scripts/montrer.mjs propagation <TraceId>   # frontières de processus (B3)
+```
+
+Pour tout arrêter : `docker compose -f observabilite/docker-compose.yml down`.
+
+---
+
 ## 8. Tests
 
 ```

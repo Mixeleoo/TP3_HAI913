@@ -9,6 +9,12 @@ import hai913i.tp3.parc.depot.ParcDepot;
 import hai913i.tp3.parc.domaine.EtatVelo;
 import hai913i.tp3.parc.domaine.Station;
 import hai913i.tp3.parc.domaine.Velo;
+import io.opentelemetry.api.common.AttributeKey;
+import io.opentelemetry.api.common.Attributes;
+import io.opentelemetry.api.trace.Span;
+import io.opentelemetry.api.trace.StatusCode;
+import io.opentelemetry.api.trace.Tracer;
+import io.opentelemetry.context.Scope;
 
 /**
  * Les règles du parc.
@@ -22,10 +28,13 @@ public class ServiceParc {
 
     private final ParcDepot depot;
     private final int consolidationMs;
+    private final Tracer tracer;
 
-    ServiceParc(ParcDepot depot, @Value("${parc.consolidation-ms:500}") int consolidationMs) {
+    ServiceParc(ParcDepot depot, @Value("${parc.consolidation-ms:500}") int consolidationMs,
+                Tracer tracer) {
         this.depot = depot;
         this.consolidationMs = consolidationMs;
+        this.tracer = tracer;
     }
 
     public List<Station> stations() {
@@ -94,17 +103,38 @@ public class ServiceParc {
      * La consolidation prend un temps <b>fixe et volontairement long</b>.
      * C'est l'opération que l'exploitation trouve lente.</p>
      *
+     * <p>B2/Q1 : sans ce span la consolidation n'est qu'un trou dans le span
+     * du contrôleur. Le SELECT des vélos devient son enfant.</p>
+     *
      * @throws StationIntrouvable le code ne correspond à aucune station
      */
     public int indiceRotation(String code) {
-        Station station = station(code);
-        List<Velo> velos = depot.velosDe(station.code());
-        attendre(consolidationMs);
-        if (velos.isEmpty()) {
-            return 0;
+        Span span = tracer.spanBuilder("rotation.consolider").startSpan();
+        // makeCurrent pour que le SQL soit enfant du span
+        try (Scope ignore = span.makeCurrent()) {
+            span.setAttribute("parc.station.code", code);
+            Station station = station(code);
+            List<Velo> velos = depot.velosDe(station.code());
+            span.setAttribute("parc.station.velos_rattaches", velos.size());
+            span.addEvent("consolidation.commencee", Attributes.of(
+                    AttributeKey.longKey("parc.consolidation.duree_prevue_ms"),
+                    (long) consolidationMs));
+            attendre(consolidationMs);
+            int indice = 0;
+            if (!velos.isEmpty()) {
+                long retirables = velos.stream()
+                        .filter(v -> v.etat() == EtatVelo.DISPONIBLE).count();
+                indice = (int) Math.round(100.0 * retirables / velos.size());
+            }
+            span.setAttribute("parc.station.indice_rotation", indice);
+            return indice;
+        } catch (RuntimeException faute) {
+            span.setStatus(StatusCode.ERROR, faute.getClass().getSimpleName());
+            span.recordException(faute);
+            throw faute;
+        } finally {
+            span.end();
         }
-        long retirables = velos.stream().filter(v -> v.etat() == EtatVelo.DISPONIBLE).count();
-        return (int) Math.round(100.0 * retirables / velos.size());
     }
 
     private static void attendre(int millisecondes) {

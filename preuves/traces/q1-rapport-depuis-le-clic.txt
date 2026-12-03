@@ -1,0 +1,26 @@
+
+trace a92a779644fa9f42d85a732b02f6f27e   20 span(s)
+--------------------------------------------------------------------------------------------
+geste.voir-rapport                              611.7 ms  100 %  ####################  velos-frontend
+  GET                                           610.5 ms  100 %  ####################  velos-frontend
+    GET /locations/{reference}/rapport          593.0 ms   97 %  ###################.  velos-locations
+      LocationJpa.findById                       33.8 ms    6 %  #...................  velos-locations
+        Session.find hai913i.tp3.locations.d     30.3 ms    5 %  #...................  velos-locations
+          SELECT locations.location               5.2 ms    1 %  #...................  velos-locations
+        Transaction.commit                        0.3 ms    0 %  #...................  velos-locations
+      GET                                       550.2 ms   90 %  ##################..  velos-locations
+        GET /stations/{code}/indice-rotation    535.7 ms   88 %  ##################..  velos-parc
+          rotation.consolider                   527.6 ms   86 %  #################...  velos-parc
+            StationJpa.findById                  11.4 ms    2 %  #...................  velos-parc
+              Session.find hai913i.tp3.parc.      4.4 ms    1 %  #...................  velos-parc
+                SELECT parc.station               0.8 ms    0 %  #...................  velos-parc
+              Transaction.commit                  0.2 ms    0 %  #...................  velos-parc
+            VeloJpa.findByCodeStationOrderBy      8.9 ms    1 %  #...................  velos-parc
+              SELECT hai913i.tp3.parc.depot.      1.5 ms    0 %  #...................  velos-parc
+                SELECT parc.velo                  0.4 ms    0 %  #...................  velos-parc
+      LocationJpa.countByCodeDepart               2.6 ms    0 %  #...................  velos-locations
+        SELECT hai913i.tp3.locations.depot.j      0.8 ms    0 %  #...................  velos-locations
+          SELECT locations.location               0.2 ms    0 %  #...................  velos-locations
+--------------------------------------------------------------------------------------------
+services traverses : velos-locations, velos-parc, velos-frontend
+tracers : io.opentelemetry.hibernate-6.0 | io.opentelemetry.jdbc | io.opentelemetry.spring-data-1.8 | hai913i.tp3.parc | io.opentelemetry.java-http-client | io.opentelemetry.tomcat-10.0 | @opentelemetry/browser-instrumentation/fetch | velos-frontend

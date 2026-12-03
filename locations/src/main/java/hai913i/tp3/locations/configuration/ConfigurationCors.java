@@ -11,6 +11,9 @@ import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
  *
  * <p>La liste des en-têtes autorisés ne doit contenir que les origines
  * dont l'application fonctionnelle a besoin.</p>
+ *
+ * <p>B3 : ajout de traceparent et tracestate, sinon le navigateur les retire
+ * sans erreur et on a deux traces au lieu d'une.</p>
  */
 @Configuration
 public class ConfigurationCors implements WebMvcConfigurer {
@@ -26,6 +29,6 @@ public class ConfigurationCors implements WebMvcConfigurer {
         registre.addMapping("/**")
                 .allowedOrigins(origineFrontale)
                 .allowedMethods("GET", "POST")
-                .allowedHeaders("Content-Type");
+                .allowedHeaders("Content-Type", "traceparent", "tracestate");
     }
 }

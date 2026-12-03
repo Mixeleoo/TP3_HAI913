@@ -39,6 +39,12 @@ if (!(await attendrePortLibre(port, 5))) {
 }
 
 console.log(`demarrage du service « ${nom} » sur le port ${port} — Ctrl-C pour arreter`);
+const agent = argv.find((a) => a.startsWith('-javaagent:'));
+console.log(
+  agent
+    ? `agent OpenTelemetry attache : ${argv.find((a) => a.startsWith('-Dotel.service.name='))}`
+    : 'sans agent OpenTelemetry (node resources/telecharger-agent.mjs pour l\'obtenir)',
+);
 if (jvmEnPlus.length) {
   console.log(`arguments JVM supplementaires : ${jvmEnPlus.join(' ')}`);
 }

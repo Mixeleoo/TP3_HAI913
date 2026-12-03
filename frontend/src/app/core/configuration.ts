@@ -18,6 +18,9 @@ export interface ConfigurationApplication {
   readonly nomService: string;
 
   readonly versionService: string;
+
+  /** Collector OTLP/HTTP pour les spans du navigateur. */
+  readonly urlCollecteurOtlp: string;
 }
 
 export const CONFIGURATION = new InjectionToken<ConfigurationApplication>(
@@ -29,5 +32,6 @@ export function configurationParDefaut(): ConfigurationApplication {
     urlLocations: 'http://localhost:8080',
     nomService: 'velos-frontend',
     versionService: '1.0.0',
+    urlCollecteurOtlp: 'http://localhost:4318/v1/traces',
   };
 }

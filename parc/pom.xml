@@ -28,7 +28,23 @@
   <properties>
     <java.version>17</java.version>
     <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
+    <!-- API 1.66.0 = celle de l'agent 2.32.0 -->
+    <otel.version>1.66.0</otel.version>
+    <otel.instrumentation.version>2.32.0</otel.instrumentation.version>
   </properties>
+
+  <dependencyManagement>
+    <dependencies>
+      <!-- sinon opentelemetry-context arrive dans une vieille version -->
+      <dependency>
+        <groupId>io.opentelemetry</groupId>
+        <artifactId>opentelemetry-bom</artifactId>
+        <version>${otel.version}</version>
+        <type>pom</type>
+        <scope>import</scope>
+      </dependency>
+    </dependencies>
+  </dependencyManagement>
 
   <dependencies>
     <dependency>
@@ -54,6 +70,12 @@
       <groupId>com.h2database</groupId>
       <artifactId>h2</artifactId>
       <scope>runtime</scope>
+    </dependency>
+
+    <!-- pour les spans manuels (B2), no-op sans l'agent -->
+    <dependency>
+      <groupId>io.opentelemetry</groupId>
+      <artifactId>opentelemetry-api</artifactId>
     </dependency>
 
     <dependency>

@@ -8,6 +8,8 @@ import java.util.Map;
 
 import org.springframework.stereotype.Component;
 
+import io.opentelemetry.instrumentation.annotations.WithSpan;
+
 /**
  * Les abonnés du service, et la vérification de leur mot de passe.
  *
@@ -33,9 +35,14 @@ public class Abonnes {
     /**
      * Vérifie l'abonné.
      *
+     * <p>B2/Q2 : juste pour voir l'étape dans la trace (un 401 vient d'ici
+     * et pas du parc). Pas de @SpanAttribute, courriel et mot de passe ne
+     * doivent pas sortir.</p>
+     *
      * @return le domaine de l'adresse (seule information conservée ensuite)
      * @throws AbonneRefuse l'adresse est inconnue ou le mot de passe est faux
      */
+    @WithSpan("abonne.verifier")
     public String verifier(String courriel, String motDePasse) {
         String attendue = courriel == null ? null : EMPREINTES.get(courriel);
         String obtenue = empreinte(motDePasse);

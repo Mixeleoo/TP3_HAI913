@@ -33,6 +33,26 @@ export const SERVICES = {
   },
 };
 
+// agent OTel, telecharge avec resources/telecharger-agent.mjs (pas versionne)
+export const AGENT = path.join(RACINE, 'opentelemetry-javaagent.jar');
+
+/**
+ * Options de l'agent. On envoie que les traces, les logs restent dans journaux/.
+ */
+function argumentsAgent(nom) {
+  return [
+    `-javaagent:${AGENT}`,
+    `-Dotel.service.name=velos-${nom}`,
+    '-Dotel.traces.exporter=otlp',
+    '-Dotel.metrics.exporter=none',
+    '-Dotel.logs.exporter=none',
+    '-Dotel.exporter.otlp.protocol=grpc',
+    '-Dotel.exporter.otlp.endpoint=http://localhost:4317',
+    // 200 ms au lieu de 5 s, pour voir la trace tout de suite dans Jaeger
+    '-Dotel.bsp.schedule.delay=200',
+  ];
+}
+
 export const URL_LOCATIONS = 'http://127.0.0.1:8080';
 export const URL_PARC = 'http://127.0.0.1:8081';
 
@@ -90,11 +110,14 @@ export async function argumentsJvm(nom, jvmEnPlus = []) {
         `    mvn -f ${service.module}/pom.xml clean package`,
     );
   }
+  // TP3_SANS_AGENT=1 pour lancer sans l'agent
+  const avecAgent = (await existe(AGENT)) && process.env.TP3_SANS_AGENT !== '1';
   //  UTF-8 de bout en bout, sinon la JVM écrit en Cp1252 sous Windows.
   return [
     '-Dfile.encoding=UTF-8',
     '-Dsun.stdout.encoding=UTF-8',
     '-Dsun.stderr.encoding=UTF-8',
+    ...(avecAgent ? argumentsAgent(nom) : []),
     ...jvmEnPlus,
     '-jar',
     service.jar,

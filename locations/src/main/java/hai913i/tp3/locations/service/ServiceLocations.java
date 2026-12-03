@@ -7,7 +7,16 @@ import java.util.List;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
+
+import io.opentelemetry.api.OpenTelemetry;
+import io.opentelemetry.api.common.AttributeKey;
+import io.opentelemetry.api.common.Attributes;
+import io.opentelemetry.api.trace.Span;
+import io.opentelemetry.api.trace.StatusCode;
+import io.opentelemetry.api.trace.Tracer;
+import io.opentelemetry.context.Scope;
 
 import hai913i.tp3.locations.depot.LocationDepot;
 import hai913i.tp3.locations.domaine.Location;
@@ -38,12 +47,22 @@ public class ServiceLocations {
     private final ParcDistant parc;
     private final Abonnes abonnes;
     private final Clock horloge;
+    private final Tracer tracer;
 
-    ServiceLocations(LocationDepot depot, ParcDistant parc, Abonnes abonnes, Clock horloge) {
+    @Autowired
+    ServiceLocations(LocationDepot depot, ParcDistant parc, Abonnes abonnes, Clock horloge,
+                     Tracer tracer) {
         this.depot = depot;
         this.parc = parc;
         this.abonnes = abonnes;
         this.horloge = horloge;
+        this.tracer = tracer;
+    }
+
+    // garde pour ServiceLocationsTest (tracer no-op)
+    ServiceLocations(LocationDepot depot, ParcDistant parc, Abonnes abonnes, Clock horloge) {
+        this(depot, parc, abonnes, horloge,
+             OpenTelemetry.noop().getTracer("hai913i.tp3.locations"));
     }
 
     /** Les stations, telles que le parc les décrit. */
@@ -68,19 +87,45 @@ public class ServiceLocations {
      * <p>Le mot de passe sert à {@link Abonnes#verifier} et s'arrête là.
      * De l'adresse, seul le domaine est conservé.</p>
      *
+     * <p>B2 (Q2, Q3) : span location.ouvrir qui regroupe le POST, l'appel au
+     * parc et l'INSERT. En cas d'échec location.etape dit où ça s'est arrêté.
+     * Le log location.ouverte est dans le span pour avoir le meme trace_id (B4).</p>
+     *
      * @throws AbonneRefuse l'abonné n'a pas été reconnu
      */
     public Location ouvrir(String codeStation, String courriel, String motDePasse) {
-        String domaine = abonnes.verifier(courriel, motDePasse);
-        MouvementDistant mouvement = parc.retirer(codeStation);
-        Location ouverte = depot.ouvrir(mouvement.identifiantVelo(), codeStation,
-                                        horloge.instant(), domaine);
-        log.atInfo()
-        .addKeyValue("reference", ouverte.reference())
-        .addKeyValue("station", ouverte.codeDepart())
-        .addKeyValue("domaine", ouverte.domaineAbonne())
-        .log("location.ouverte");
-        return ouverte;
+        Span span = tracer.spanBuilder("location.ouvrir").startSpan();
+        String etape = "verification-abonne";
+        // catch dans le scope pour que le span soit encore courant
+        try (Scope ignore = span.makeCurrent()) {
+            span.setAttribute("location.station_depart", codeStation);
+            String domaine = abonnes.verifier(courriel, motDePasse);
+            span.setAttribute("abonne.domaine", domaine);
+
+            etape = "retrait-parc";
+            MouvementDistant mouvement = parc.retirer(codeStation);
+            span.addEvent("velo.retire", Attributes.of(
+                    AttributeKey.stringKey("location.velo"), mouvement.identifiantVelo()));
+
+            etape = "enregistrement";
+            Location ouverte = depot.ouvrir(mouvement.identifiantVelo(), codeStation,
+                                            horloge.instant(), domaine);
+            span.setAttribute("location.reference", ouverte.reference());
+            log.atInfo()
+            .addKeyValue("reference", ouverte.reference())
+            .addKeyValue("station", ouverte.codeDepart())
+            .addKeyValue("domaine", ouverte.domaineAbonne())
+            .log("location.ouverte");
+            return ouverte;
+        } catch (RuntimeException faute) {
+            span.setAttribute("location.etape", etape);
+            span.setAttribute("error.type", faute.getClass().getSimpleName());
+            span.setStatus(StatusCode.ERROR, faute.getClass().getSimpleName());
+            span.recordException(faute);
+            throw faute;
+        } finally {
+            span.end();
+        }
     }
 
     /**

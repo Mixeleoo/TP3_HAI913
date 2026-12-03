@@ -1,0 +1,12 @@
+TraceId afba6e3cd50b76d21f34505794ce82bc
+span                                 SpanId            service          ParentSpanId      service du parent
+geste.louer                          d57cdd225372c116  velos-frontend   (racine)          -
+POST                                 e0dd4d3587b4e455  velos-frontend   d57cdd225372c116  velos-frontend
+POST /locations                      1d8e42504b796cbe  velos-locations  e0dd4d3587b4e455  velos-frontend  <== frontiere de processus
+location.ouvrir                      777e9955dc8d05a9  velos-locations  1d8e42504b796cbe  velos-locations
+abonne.verifier                      843f8d068cc38366  velos-locations  777e9955dc8d05a9  velos-locations
+POST                                 891b946b148a9b27  velos-locations  777e9955dc8d05a9  velos-locations
+POST /stations/{code}/retrait        06ce10f534d5bfb0  velos-parc       891b946b148a9b27  velos-locations  <== frontiere de processus
+GET /stations                        6254ed5eb47cfe31  velos-locations  f4c2bc7a9ba382d5  velos-frontend  <== frontiere de processus
+GET /stations                        82b2d2fa596d1d6a  velos-parc       c24c655fd3e79777  velos-locations  <== frontiere de processus
+GET /locations                       b62a756dd1b2b7ae  velos-locations  004cbc201a5efa9a  velos-frontend  <== frontiere de processus
