@@ -1,6 +1,6 @@
 // C1 : nos scénarios en plus des 7 fournis, chacun avec son but d'observation
 //   node scripts/scenarios-plus.mjs <nom>
-import { URL_LOCATIONS, appeler } from './lib.mjs';
+import { SERVICES, URL_LOCATIONS, appeler, portOccupe } from './lib.mjs';
 import { ABONNE, SECRET } from '../resources/lib.mjs';
 
 const ouvrir = (codeStation) =>
@@ -34,6 +34,17 @@ const SCENARIOS = {
     prepare: async () => (await ouvrir('ST-ARCEAUX')).corps.reference,
     joue: (reference) => appeler(`${URL_LOCATIONS}/locations/${reference}/rapport`),
   },
+  'parc-arrete': {
+    // arrêter le parc (Ctrl-C dans son terminal) et laisser locations tourner
+    but: 'même 503 que ST-PEYROU vu du navigateur, mais cette fois une vraie panne',
+    signal: 'journal ERROR location.echec avec pile ; span client POST en erreur, sans span velos-parc',
+    prepare: async () => {
+      if (await portOccupe(SERVICES.parc.port)) {
+        throw new Error('le parc tourne encore : arrêtez-le d\'abord');
+      }
+    },
+    joue: () => ouvrir('ST-MOSSON'),
+  },
 };
 
 const nom = process.argv[2];
@@ -42,8 +53,13 @@ if (!scenario) {
   console.error(`usage : node scripts/scenarios-plus.mjs <${Object.keys(SCENARIOS).join('|')}>`);
   process.exit(2);
 }
-const preparation = await scenario.prepare?.();
-const debut = Date.now();
-const { statut, corps } = await scenario.joue(preparation);
-console.log(`${nom} : HTTP ${statut} en ${Date.now() - debut} ms ${corps?.detail ?? ''}`);
-console.log(`  but    : ${scenario.but}\n  signal : ${scenario.signal}`);
+try {
+  const preparation = await scenario.prepare?.();
+  const debut = Date.now();
+  const { statut, corps } = await scenario.joue(preparation);
+  console.log(`${nom} : HTTP ${statut} en ${Date.now() - debut} ms ${corps?.detail ?? ''}`);
+  console.log(`  but    : ${scenario.but}\n  signal : ${scenario.signal}`);
+} catch (e) {
+  console.error(`${nom} : ${e.message}`);
+  process.exit(1);
+}
