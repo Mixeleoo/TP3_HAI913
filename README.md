@@ -231,6 +231,40 @@ Pour tout arrêter : `docker compose -f observabilite/docker-compose.yml down`.
 
 ---
 
+## 7 ter. Scénarios ajoutés (partie C1)
+
+Trois scénarios en plus des sept fournis, dans `scripts/scenarios-plus.mjs`.
+Chacun affiche son statut, sa durée, son **but** et le **signal** où regarder.
+Sorties obtenues : `preuves/scenarios/c1-scenarios-plus.txt` et `preuves/traces/c1-*.txt`.
+
+| Scénario | But d'observation | Signal |
+| --- | --- | --- |
+| `double-restitution` | un 409 qui vient de locations, pas du parc (à comparer au scénario 3) | journal `location.echec origine=locations`, trace sans span `velos-parc` |
+| `rapport-lent` | si la consolidation est la cause, la passer à 1200 ms allonge `rotation.consolider` et rien d'autre | trace du rapport : `rotation.consolider` contre le `SELECT` |
+| `parc-arrete` | même 503 que ST-PEYROU vu du navigateur, mais une vraie panne | journal `ERROR` avec pile, span client `POST` en erreur sans span `velos-parc` |
+
+Procédure exacte (Collector et Jaeger lancés, voir §7 bis) :
+
+```
+# 1. double-restitution : services lancés normalement
+node scripts/demarrer.mjs parc
+node scripts/demarrer.mjs locations
+node scripts/scenarios-plus.mjs double-restitution
+
+# 2. rapport-lent : relancer le parc (Ctrl-C) avec une consolidation plus longue
+node scripts/demarrer.mjs parc -Dparc.consolidation-ms=1200
+node scripts/scenarios-plus.mjs rapport-lent
+
+# 3. parc-arrete : Ctrl-C sur le parc, laisser locations tourner
+node scripts/scenarios-plus.mjs parc-arrete
+```
+
+Pour lire la trace d'un scénario : prendre le `trace_id` de la ligne `location.echec` dans
+`journaux/locations.log`, puis `node examples/lire-trace.mjs --trace <TraceId>`.
+Pour `rapport-lent` : `node examples/lire-trace.mjs --service velos-locations`.
+
+---
+
 ## 8. Tests
 
 ```
