@@ -225,7 +225,12 @@ node scripts/montrer.mjs correlation # ligne de journal + span, meme TraceId et 
 node scripts/montrer.mjs lent        # le rapport, où passe le temps (Q1)
 node scripts/montrer.mjs echec       # location refusée, journal et span en erreur (Q2)
 node scripts/montrer.mjs propagation <TraceId>   # frontières de processus (B3)
+node scripts/repondre-q3.mjs         # Q3 : locations ouvertes, stations, montants (depuis le journal)
 ```
+
+Les diagnostics de la partie C2, avec leurs TraceId et leurs durées, sont dans `preuves/diagnostics/`
+(`q1-lenteur.md`, `q2-echec.md`, `q3-telemetrie.md`). `montrer.mjs lent` et `montrer.mjs echec` refont
+les mêmes mesures sur une nouvelle trace.
 
 Pour tout arrêter : `docker compose -f observabilite/docker-compose.yml down`.
 
@@ -323,6 +328,16 @@ Sous Windows :
 netstat -ano | findstr :8080
 taskkill /F /PID <le PID affiché>
 ```
+
+### `mounts denied` au lancement du Collector (Docker Desktop)
+
+```
+Error response from daemon: mounts denied: The path …/observabilite/otel-collector-config.yaml is not shared from the host
+```
+
+Docker Desktop ne monte que les dossiers qu'il partage (par défaut le dossier personnel, pas `/tmp`).
+Placez le projet sous votre dossier personnel, ou ajoutez son dossier dans Settings → Resources → File Sharing.
+Jaeger démarre quand même, mais sans Collector aucune trace n'arrive.
 
 ### Les accents sont remplacés par des caractères bizarres
 Les scripts de démarrage imposent déjà `-Dfile.encoding=UTF-8`.
