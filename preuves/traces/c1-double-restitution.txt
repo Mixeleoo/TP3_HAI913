@@ -1,0 +1,11 @@
+
+trace 699e579fe667f8b45d553134dacced98   5 span(s)
+--------------------------------------------------------------------------------------------
+POST /locations/{reference}/restitution           4.7 ms  100 %  ####################  velos-locations
+  LocationJpa.findById                            1.6 ms   34 %  #######.............  velos-locations
+    Session.find hai913i.tp3.locations.depot      0.9 ms   18 %  ####................  velos-locations
+      SELECT locations.location                   0.2 ms    4 %  #...................  velos-locations
+    Transaction.commit                            0.2 ms    4 %  #...................  velos-locations
+--------------------------------------------------------------------------------------------
+services traverses : velos-locations
+tracers : io.opentelemetry.tomcat-10.0 | io.opentelemetry.hibernate-6.0 | io.opentelemetry.spring-data-1.8 | io.opentelemetry.jdbc

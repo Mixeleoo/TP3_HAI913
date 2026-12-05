@@ -1,0 +1,38 @@
+C1 : nos scénarios en plus (node scripts/scenarios-plus.mjs <nom>), 2026-12-05, chaîne complète.
+Les 7 scénarios fournis passent toujours sur ce lancement (rapport : 627 ms).
+
+--- double-restitution (services fraîchement démarrés, après scenarios.mjs)
+double-restitution : HTTP 409 en 10 ms location déjà clôturée : L-0002
+  but    : un 409 qui vient de locations et pas du parc (à comparer au scénario 3)
+  signal : journal location.echec origine=locations ; trace sans aucun span velos-parc
+journal  : WARN location.echec motif=LocationDejaCloturee statut=409 origine=locations
+           trace_id=699e579fe667f8b45d553134dacced98 (aucune pile)
+trace    : 5 spans, un seul service (velos-locations), aucun en erreur
+           -> preuves/traces/c1-double-restitution.txt
+
+--- rapport-lent (parc relancé avec -Dparc.consolidation-ms=1200)
+rapport-lent : HTTP 200 en 1327 ms 
+  but    : si la consolidation est la cause, la passer à 1200 ms allonge rotation.consolider et rien d'autre
+  signal : trace du rapport : durée de rotation.consolider comparée à celle du SELECT
+trace    : 1818e1b4ef32ba6f9b63719ae1e8b837 -> preuves/traces/c1-rapport-lent-1200.txt
+             consolidation 500 ms  (scénario 6, trace 4ae4a365b21d36caa9690db25a47c344)
+               GET /locations/{reference}/rapport   624.2 ms
+               rotation.consolider                  524.5 ms
+               SELECT parc.velo                       0.2 ms
+             consolidation 1200 ms
+               GET /locations/{reference}/rapport  1323.6 ms
+               rotation.consolider                 1228.2 ms
+               SELECT parc.velo                       0.2 ms
+
+--- parc-arrete (parc arrêté, locations seul)
+parc-arrete : HTTP 503 en 54 ms service du parc injoignable : http://localhost:8081
+  but    : même 503 que ST-PEYROU vu du navigateur, mais cette fois une vraie panne
+  signal : journal ERROR location.echec avec pile ; span client POST en erreur, sans span velos-parc
+journal  : ERROR location.echec motif=ParcIndisponible statut=503 origine=parc
+           detail="service du parc injoignable : http://localhost:8081"
+           trace_id=2c9d4865971331f49f36a3d14711ae99, error.stack_trace de 76 lignes
+à comparer avec le scénario 4 (ST-PEYROU), même statut 503 :
+           WARN location.echec motif=ParcIndisponible statut=503 origine=parc
+           detail="station hors service : ST-PEYROU" trace_id=f0a55a4b4e762d328c5dc8439b8c7446 (aucune pile)
+trace    : 4 spans, velos-locations seul, span client POST en ERREUR sans enfant
+           -> preuves/traces/c1-parc-arrete.txt
