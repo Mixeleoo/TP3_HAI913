@@ -1,0 +1,10 @@
+
+trace 2c9d4865971331f49f36a3d14711ae99   4 span(s)
+--------------------------------------------------------------------------------------------
+POST /locations                                  24.0 ms  100 %  ####################  velos-locations  ERREUR
+  location.ouvrir                                 4.6 ms   19 %  ####................  velos-locations  ERREUR
+    abonne.verifier                               0.1 ms    0 %  #...................  velos-locations
+    POST                                          3.2 ms   13 %  ###.................  velos-locations  ERREUR
+--------------------------------------------------------------------------------------------
+services traverses : velos-locations
+tracers : io.opentelemetry.opentelemetry-instrumentation-annotations-1.16 | io.opentelemetry.java-http-client | hai913i.tp3.locations | io.opentelemetry.tomcat-10.0

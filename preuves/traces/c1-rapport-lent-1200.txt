@@ -1,0 +1,24 @@
+
+trace 1818e1b4ef32ba6f9b63719ae1e8b837   18 span(s)
+--------------------------------------------------------------------------------------------
+GET /locations/{reference}/rapport             1323.6 ms  100 %  ####################  velos-locations
+  LocationJpa.findById                            4.6 ms    0 %  #...................  velos-locations
+    Session.find hai913i.tp3.locations.depot      2.2 ms    0 %  #...................  velos-locations
+      SELECT locations.location                   0.2 ms    0 %  #...................  velos-locations
+    Transaction.commit                            0.1 ms    0 %  #...................  velos-locations
+  GET                                          1235.4 ms   93 %  ###################.  velos-locations
+    GET /stations/{code}/indice-rotation       1233.3 ms   93 %  ###################.  velos-parc
+      rotation.consolider                      1228.2 ms   93 %  ###################.  velos-parc
+        StationJpa.findById                       1.5 ms    0 %  #...................  velos-parc
+          Session.find hai913i.tp3.parc.depo      0.8 ms    0 %  #...................  velos-parc
+            SELECT parc.station                   0.1 ms    0 %  #...................  velos-parc
+          Transaction.commit                      0.1 ms    0 %  #...................  velos-parc
+        VeloJpa.findByCodeStationOrderByIden      3.6 ms    0 %  #...................  velos-parc
+          SELECT hai913i.tp3.parc.depot.jpa.      1.5 ms    0 %  #...................  velos-parc
+            SELECT parc.velo                      0.2 ms    0 %  #...................  velos-parc
+  LocationJpa.countByCodeDepart                  74.4 ms    6 %  #...................  velos-locations
+    SELECT hai913i.tp3.locations.depot.jpa.L     12.0 ms    1 %  #...................  velos-locations
+      SELECT locations.location                   1.4 ms    0 %  #...................  velos-locations
+--------------------------------------------------------------------------------------------
+services traverses : velos-parc, velos-locations
+tracers : io.opentelemetry.jdbc | io.opentelemetry.spring-data-1.8 | io.opentelemetry.hibernate-6.0 | hai913i.tp3.parc | io.opentelemetry.tomcat-10.0 | io.opentelemetry.java-http-client
