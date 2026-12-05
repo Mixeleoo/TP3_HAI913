@@ -43,6 +43,8 @@ exporters:
   # D2 : copie brute (avant filtre) pour comparer avec ce qui arrive dans Jaeger
   file/brut:
     path: /brut/traces.jsonl
+    # sinon le fichier est vide a chaque redemarrage du Collector
+    append: true
 
 service:
   pipelines:

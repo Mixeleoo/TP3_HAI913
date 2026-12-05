@@ -26,3 +26,6 @@ Thumbs.db
 captures/
 
 journaux/
+
+# copie brute du Collector (D2), contient toute la telemetrie
+observabilite/brut/
