@@ -1,0 +1,18 @@
+C2 / Q2 : geste « louer » à ST-PEYROU cliqué dans le frontal, 2026-12-05.
+
+trace dc55b1afbcf54e595b87c2c6abc528ed   11 span(s)
+--------------------------------------------------------------------------------------------
+geste.louer                                      71.3 ms  100 %  ####################  velos-frontend  ERREUR
+  POST                                           70.3 ms   99 %  ####################  velos-frontend  ERREUR
+    POST /locations                              66.9 ms   94 %  ###################.  velos-locations  ERREUR
+      location.ouvrir                            56.7 ms   79 %  ################....  velos-locations  ERREUR
+        abonne.verifier                           0.2 ms    0 %  #...................  velos-locations
+        POST                                     39.0 ms   55 %  ###########.........  velos-locations  ERREUR
+          POST /stations/{code}/retrait          34.4 ms   48 %  ##########..........  velos-parc  ERREUR
+            StationJpa.findById                   3.4 ms    5 %  #...................  velos-parc
+              Session.find hai913i.tp3.parc.      1.8 ms    3 %  #...................  velos-parc
+                SELECT parc.station               0.5 ms    1 %  #...................  velos-parc
+              Transaction.commit                  0.3 ms    0 %  #...................  velos-parc
+--------------------------------------------------------------------------------------------
+services traverses : velos-locations, velos-parc, velos-frontend
+tracers : io.opentelemetry.opentelemetry-instrumentation-annotations-1.16 | io.opentelemetry.tomcat-10.0 | io.opentelemetry.jdbc | io.opentelemetry.spring-data-1.8 | io.opentelemetry.hibernate-6.0 | io.opentelemetry.java-http-client | hai913i.tp3.locations | @opentelemetry/browser-instrumentation/fetch | velos-frontend

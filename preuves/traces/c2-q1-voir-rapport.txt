@@ -1,0 +1,28 @@
+C2 / Q1 : geste « voir le rapport » cliqué dans le frontal (Chrome sans affichage), 2026-12-05.
+Second rapport de L-0001 (à chaud) ; le premier, à froid, est résumé dans preuves/diagnostics/q1-lenteur.md.
+
+trace d5de19344fc0a59f169d78d590b56931   20 span(s)
+--------------------------------------------------------------------------------------------
+geste.voir-rapport                              521.0 ms  100 %  ####################  velos-frontend
+  GET                                           520.1 ms  100 %  ####################  velos-frontend
+    GET /locations/{reference}/rapport          517.3 ms   99 %  ####################  velos-locations
+      LocationJpa.findById                        1.4 ms    0 %  #...................  velos-locations
+        Session.find hai913i.tp3.locations.d      0.8 ms    0 %  #...................  velos-locations
+          SELECT locations.location               0.2 ms    0 %  #...................  velos-locations
+        Transaction.commit                        0.1 ms    0 %  #...................  velos-locations
+      GET                                       507.6 ms   97 %  ###################.  velos-locations
+        GET /stations/{code}/indice-rotation    505.5 ms   97 %  ###################.  velos-parc
+          rotation.consolider                   502.7 ms   96 %  ###################.  velos-parc
+            StationJpa.findById                   1.1 ms    0 %  #...................  velos-parc
+              Session.find hai913i.tp3.parc.      0.6 ms    0 %  #...................  velos-parc
+                SELECT parc.station               0.1 ms    0 %  #...................  velos-parc
+              Transaction.commit                  0.1 ms    0 %  #...................  velos-parc
+            VeloJpa.findByCodeStationOrderBy      1.0 ms    0 %  #...................  velos-parc
+              SELECT hai913i.tp3.parc.depot.      0.6 ms    0 %  #...................  velos-parc
+                SELECT parc.velo                  0.1 ms    0 %  #...................  velos-parc
+      LocationJpa.countByCodeDepart               3.2 ms    1 %  #...................  velos-locations
+        SELECT hai913i.tp3.locations.depot.j      1.7 ms    0 %  #...................  velos-locations
+          SELECT locations.location               0.5 ms    0 %  #...................  velos-locations
+--------------------------------------------------------------------------------------------
+services traverses : velos-locations, velos-parc, velos-frontend
+tracers : io.opentelemetry.spring-data-1.8 | io.opentelemetry.hibernate-6.0 | io.opentelemetry.jdbc | io.opentelemetry.tomcat-10.0 | io.opentelemetry.java-http-client | hai913i.tp3.parc | @opentelemetry/browser-instrumentation/fetch | velos-frontend
