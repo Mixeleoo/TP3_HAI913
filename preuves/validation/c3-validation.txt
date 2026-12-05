@@ -1,0 +1,38 @@
+C3 : validation, 2026-12-05, Linux (Ubuntu 24.04), JDK 25.0.5, Maven 3.8.7, Node 24.16.0, Docker Desktop.
+
+--- 1. node resources/verifier-fonctionnel.mjs (services neufs, agent attaché, Collector + Jaeger)
+OK : le socle fonctionnel est conforme (21 contrôles).
+
+--- 2. tests fournis (non modifiés : ServiceParcTest passe par Spring qui injecte le Tracer, ServiceLocationsTest garde le constructeur à 4 arguments)
+Tests run: 4, Failures: 0, Errors: 0, Skipped: 0 hai913i.tp3.locations.service.TarifTest
+Tests run: 9, Failures: 0, Errors: 0, Skipped: 0 hai913i.tp3.parc.service.ServiceParcTest
+Tests run: 1, Failures: 0, Errors: 0, Skipped: 0 hai913i.tp3.locations.api.ApplicationTest
+Tests run: 10, Failures: 0, Errors: 0, Skipped: 0 hai913i.tp3.locations.service.ServiceLocationsTest
+frontend : Test Files 2 passed (2) / Tests 15 passed (15)   (cd frontend && npx ng test --watch=false)
+
+--- 3. node resources/verifier-confidentialite.mjs --journaux journaux
+    après : 21 contrôles, 7 scénarios, double-restitution, gestes du frontal (louer, rapport, rendre,
+    ST-GARE, ST-PEYROU), requête hostile (mot de passe dans le champ courriel, 400), parc arrêté (ERROR + pile)
+=== 1. fichiers de journal sous « journaux » ===
+  journaux/frontend-console.log            secret=0  fragment=0  champ=0  adresse=0  domaine_seul=0
+  journaux/locations.log                   secret=0  fragment=0  champ=0  adresse=0  domaine_seul=8
+  journaux/parc.log                        secret=0  fragment=0  champ=0  adresse=0  domaine_seul=0
+
+=== 2. spans stockés par Jaeger ===
+  service « velos-parc »                   secret=0  fragment=0  champ=0  adresse=0  domaine_seul=18
+  service « velos-locations »              secret=0  fragment=0  champ=0  adresse=0  domaine_seul=28
+  service « velos-frontend »               secret=0  fragment=0  champ=0  adresse=0  domaine_seul=7
+
+OK : 6 source(s) inspectée(s). Aucun mot de passe, même
+     tronqué, aucun nom de champ interdit, aucune adresse complète.
+     Seul le domaine subsiste, ce qui était l'intention.
+
+--- 4. copie fraîche (git clone dans un dossier neuf), seules commandes du README §5 et §7 bis
+    mvn package parc / locations, npm ci : OK, arbre git inchangé après construction
+    docker compose up -d : 'mounts denied' sous /tmp (Docker Desktop ne partage pas /tmp) -> README §10
+    copie refaite sous le dossier personnel : Collector + Jaeger OK, agent téléchargé
+    verifier-fonctionnel : OK (21 contrôles)
+    montrer.mjs nominal / correlation / lent / echec : OK (exit 0)
+    geste louer depuis le frontal : trace 4ad3c3d30ff5667219bd260cdb8564ce, 60 spans,
+      services velos-frontend, velos-locations, velos-parc
+    sentinelle : OK, 6 sources (3 journaux, 3 services dans Jaeger)
