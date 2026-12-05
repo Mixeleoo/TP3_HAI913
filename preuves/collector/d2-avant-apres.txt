@@ -1,0 +1,39 @@
+# D2 : filtre/doublons-orm, la même trace avant (copie brute) et après (Jaeger), 2026-12-05
+
+## essai 1 : retirer la couche hibernate (au milieu) -> les jdbc deviennent orphelins
+$ node examples/lire-trace.mjs --trace ddd8b493502aa5ce29fe2eae0566d8dc   (fin)
+trace ddd8b493502aa5ce29fe2eae0566d8dc   43 span(s)
+SELECT parc.station                               0.3 ms    0 %  #...................  velos-parc
+SELECT parc.velo                                  0.3 ms    0 %  #...................  velos-parc
+SELECT parc.velo                                  0.2 ms    0 %  #...................  velos-parc
+UPDATE parc.velo                                  0.3 ms    1 %  #...................  velos-parc
+... (les 16 spans SQL sont à la racine au lieu d'être sous leur dépôt)
+$ node scripts/comparer-collector.mjs ddd8b493502aa5ce29fe2eae0566d8dc
+  dans Jaeger        : 43 spans { 'velos-parc': 25, 'velos-locations': 14, 'velos-frontend': 4 }
+  orphelins dans Jaeger : 16
+
+## essai 2 (retenu) : retirer les feuilles jdbc, sauf en erreur ou > 5 ms
+geste louer ST-COMEDIE :
+$ node scripts/comparer-collector.mjs 38a78ab1fba367e2376de01cb9b9f6e0
+trace 38a78ab1fba367e2376de01cb9b9f6e0
+  avant le Collector : 60 spans { 'velos-parc': 38, 'velos-locations': 18, 'velos-frontend': 4 }
+  dans Jaeger        : 44 spans { 'velos-parc': 26, 'velos-locations': 14, 'velos-frontend': 4 }
+  retirés : 16
+    2 x io.opentelemetry.jdbc | SELECT parc.station
+    9 x io.opentelemetry.jdbc | SELECT parc.velo
+    1 x io.opentelemetry.jdbc | UPDATE parc.velo
+    3 x io.opentelemetry.jdbc | SELECT locations.location
+    1 x io.opentelemetry.jdbc | INSERT locations.location
+  orphelins dans Jaeger : 0
+
+geste louer ST-PEYROU (échec Q2) :
+$ node scripts/comparer-collector.mjs beacb53c3623f6ebc9963d7e7acab121
+trace beacb53c3623f6ebc9963d7e7acab121
+  avant le Collector : 11 spans { 'velos-parc': 5, 'velos-locations': 4, 'velos-frontend': 2 }
+  dans Jaeger        : 10 spans { 'velos-parc': 4, 'velos-locations': 4, 'velos-frontend': 2 }
+  retirés : 1
+    1 x io.opentelemetry.jdbc | SELECT parc.station
+  orphelins dans Jaeger : 0
+
+contrôle de la clause de durée (seuil abaissé à 0,25 ms le temps d'un essai, trace 011ab0ae…) :
+46 spans au lieu de 44 : seuls SELECT parc.velo (0,3 ms) et UPDATE parc.velo (0,3 ms) sont gardés
