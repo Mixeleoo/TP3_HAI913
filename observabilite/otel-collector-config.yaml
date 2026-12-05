@@ -20,6 +20,14 @@ processors:
   batch:
     timeout: 1s
 
+  # D2 : chaque appel de depot donne 3 niveaux (spring-data, hibernate, jdbc).
+  # Le niveau hibernate (Session.find, Transaction.commit...) est en double, on le retire.
+  filter/doublons-orm:
+    error_mode: ignore
+    traces:
+      span:
+        - 'instrumentation_scope.name == "io.opentelemetry.hibernate-6.0"'
+
 exporters:
   # "otlp" tout court est deprecie, c'est otlp_grpc maintenant
   otlp_grpc/jaeger:
@@ -31,12 +39,20 @@ exporters:
   debug:
     verbosity: basic
 
+  # D2 : copie brute (avant filtre) pour comparer avec ce qui arrive dans Jaeger
+  file/brut:
+    path: /brut/traces.jsonl
+
 service:
   pipelines:
     traces:
       receivers: [otlp]
-      processors: [batch]
+      processors: [filter/doublons-orm, batch]
       exporters: [otlp_grpc/jaeger, debug]
+    traces/brut:
+      receivers: [otlp]
+      processors: [batch]
+      exporters: [file/brut]
   telemetry:
     logs:
       level: info

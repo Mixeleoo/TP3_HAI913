@@ -10,6 +10,7 @@ services:
     command: ["--config=/etc/otel/config.yaml"]
     volumes:
       - ./otel-collector-config.yaml:/etc/otel/config.yaml:ro
+      - ./brut:/brut
     ports:
       - "4317:4317"   # gRPC, agents java
       - "4318:4318"   # HTTP, navigateur
