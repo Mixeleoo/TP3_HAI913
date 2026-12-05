@@ -21,12 +21,13 @@ processors:
     timeout: 1s
 
   # D2 : chaque appel de depot donne 3 niveaux (spring-data, hibernate, jdbc).
-  # Le niveau hibernate (Session.find, Transaction.commit...) est en double, on le retire.
+  # On retire les feuilles jdbc (retirer hibernate, au milieu, laissait les jdbc
+  # orphelins a la racine). On garde une requete en erreur ou de plus de 5 ms.
   filter/doublons-orm:
     error_mode: ignore
     traces:
       span:
-        - 'instrumentation_scope.name == "io.opentelemetry.hibernate-6.0"'
+        - 'instrumentation_scope.name == "io.opentelemetry.jdbc" and status.code != STATUS_CODE_ERROR and end_time_unix_nano - start_time_unix_nano < 5000000'
 
 exporters:
   # "otlp" tout court est deprecie, c'est otlp_grpc maintenant
