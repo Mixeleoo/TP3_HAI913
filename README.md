@@ -175,7 +175,7 @@ Le rendu a été construit et validé sur deux machines.
 | Maven | 3.8.7 | 3.9.9 |
 | Node / npm | 24.16.0 / 12.2.2 | 24.21.0 |
 | Docker | Docker Desktop, moteur 29.10.1, Compose v2 | Docker 29.5.2 sous Colima |
-| Éditeur | Visual Studio Code 1.148 + outils en ligne de commande | |
+| Éditeur | Visual Studio Code 1.148 + outils en ligne de commande | Visual Studio Code 1.149 |
 
 Observabilité (identique sur les deux machines) :
 
